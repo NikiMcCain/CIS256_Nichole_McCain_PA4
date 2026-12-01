@@ -5,6 +5,7 @@
 # Automated tests for the Texas Word Guessing Game.
 
 import pytest
+import guess_the_word
 
 from guess_the_word import (
     WORDS,
@@ -87,3 +88,58 @@ def test_valid_guess(guess):
 def test_invalid_guess(guess):
     # Empty entries, numbers, and multiple characters are invalid.
     assert is_valid_guess(guess) is False
+
+    
+
+
+def test_game_win(monkeypatch, capsys):
+    # Use a known word and simulate correct guesses.
+    monkeypatch.setattr(
+        guess_the_word, "select_word", lambda: "alamo"
+    )
+
+    guesses = iter(["a", "l", "m", "o"])
+    monkeypatch.setattr("builtins.input", lambda _: next(guesses))
+
+    guess_the_word.play_game()
+
+    output = capsys.readouterr().out
+
+    assert "Congratulations" in output
+    assert "You correctly guessed the word: alamo" in output
+
+
+def test_game_loss(monkeypatch, capsys):
+    # Six incorrect guesses should end the game.
+    monkeypatch.setattr(
+        guess_the_word, "select_word", lambda: "alamo"
+    )
+
+    guesses = iter(["b", "c", "d", "e", "f", "g"])
+    monkeypatch.setattr("builtins.input", lambda _: next(guesses))
+
+    guess_the_word.play_game()
+
+    output = capsys.readouterr().out
+
+    assert "You're out of attempts!" in output
+    assert "The correct word was: alamo" in output
+
+
+def test_duplicate_and_invalid_guesses(monkeypatch, capsys):
+    # Invalid and repeated guesses should not reduce attempts.
+    monkeypatch.setattr(
+        guess_the_word, "select_word", lambda: "alamo"
+    )
+
+    guesses = iter(["5", "ab", "A", "a", "l", "m", "o"])
+    monkeypatch.setattr("builtins.input", lambda _: next(guesses))
+
+    guess_the_word.play_game()
+
+    output = capsys.readouterr().out
+
+    assert "Please enter one letter" in output
+    assert "You already guessed that letter" in output
+    assert "Attempts remaining: 5" not in output
+    assert "Congratulations" in output
