@@ -24,6 +24,8 @@ WORDS = [
     "wildflower"
 ]
 
+MAX_ATTEMPTS = 6
+
 
 def select_word():
     """Select and return a random word from the word list."""
@@ -31,10 +33,10 @@ def select_word():
 
 
 def display_word(word, guessed_letters):
-    """Display correctly guessed letters and hide the remaining letters."""
+    """Display guessed letters and hide the remaining letters."""
     displayed_letters = []
 
-    # Check each letter so repeated letters are also revealed.
+    # Reveal every occurrence of a correctly guessed letter.
     for letter in word:
         if letter in guessed_letters:
             displayed_letters.append(letter)
@@ -50,20 +52,64 @@ def process_guess(word, guess, guessed_letters):
     return guess in word
 
 
-# Temporarily test the letter guessing functions.
-if __name__ == "__main__":
-    print("Welcome to the Texas Word Guessing Game!")
+def is_valid_guess(guess):
+    """Check that the player entered one English letter."""
+    return len(guess) == 1 and guess in "abcdefghijklmnopqrstuvwxyz"
 
-    word = "bluebonnet"
+
+def is_word_guessed(word, guessed_letters):
+    """Check whether all letters in the word have been guessed."""
+    return all(letter in guessed_letters for letter in word)
+
+
+def play_game():
+    """Run the Texas word guessing game."""
+    word = select_word()
     guessed_letters = set()
+    attempts = MAX_ATTEMPTS
 
-    print("Hidden word:", display_word(word, guessed_letters))
+    print("Welcome to the Texas Word Guessing Game!")
+    print("How well do you know the Lone Star State?")
+    print("Guess the hidden Texas-themed word one letter at a time.")
+    print("You have six incorrect attempts before the game ends.")
 
-    guess = input("Guess a letter: ").lower().strip()
+    # Continue playing until the word is guessed or attempts run out.
+    while attempts > 0 and not is_word_guessed(word, guessed_letters):
+        print("\nWord:", display_word(word, guessed_letters))
+        print("Attempts remaining:", attempts)
 
-    if process_guess(word, guess, guessed_letters):
-        print("Correct guess!")
+        if guessed_letters:
+            print("Letters guessed:", ", ".join(sorted(guessed_letters)))
+
+        guess = input("Guess a letter: ").strip().lower()
+
+        # Invalid entries do not count against the player.
+        if not is_valid_guess(guess):
+            print("Please enter one letter from A to Z.")
+            continue
+
+        # Prevent repeated guesses from using another attempt.
+        if guess in guessed_letters:
+            print("You already guessed that letter. Try another.")
+            continue
+
+        if process_guess(word, guess, guessed_letters):
+            print("Correct guess!")
+        else:
+            attempts -= 1
+            print("Incorrect guess.")
+
+    # Display the final result.
+    if is_word_guessed(word, guessed_letters):
+        print("\nCongratulations, partner!")
+        print("You correctly guessed the word:", word)
     else:
-        print("Incorrect guess.")
+        print("\nYou're out of attempts!")
+        print("The correct word was:", word)
 
-    print("Updated word:", display_word(word, guessed_letters))
+    print("Thanks for playing the Texas Word Guessing Game!")
+
+
+# Prevent the game from starting automatically during pytest imports.
+if __name__ == "__main__":
+    play_game()
